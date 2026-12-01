@@ -1,0 +1,7 @@
+./build/test_extrema
+PASS 6 hand-derived cases and 6 invalid-input checks
+PASS 6240 differential cases across all methods and both build paths
+g++ -Isrc -std=c++17 -O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined tests/test_extrema.cpp src/extrema.cpp -o build/test_extrema_sanitized
+./build/test_extrema_sanitized
+PASS 6 hand-derived cases and 6 invalid-input checks
+PASS 6240 differential cases across all methods and both build paths

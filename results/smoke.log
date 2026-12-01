@@ -1,0 +1,19 @@
+python3 scripts/run_experiment.py --profile smoke --output build/smoke
+[2026-12-01T16:11:13+09:00] 0/12 (0%) smoke experiment starting | 0.00s
+[2026-12-01T16:11:13+09:00] 1/12 (8%) N=1000 W=20 walk deque warmup/1 ok | 0.00s
+[2026-12-01T16:11:13+09:00] 2/12 (17%) N=1000 W=20 walk scan warmup/1 ok | 0.00s
+[2026-12-01T16:11:13+09:00] 3/12 (25%) N=1000 W=20 walk block warmup/1 ok | 0.00s
+[2026-12-01T16:11:13+09:00] 4/12 (33%) N=1000 W=20 walk scan time/1 ok | 0.00s
+[2026-12-01T16:11:13+09:00] 5/12 (42%) N=1000 W=20 walk block time/1 ok | 0.00s
+[2026-12-01T16:11:13+09:00] 6/12 (50%) N=1000 W=20 walk deque time/1 ok | 0.00s
+[2026-12-01T16:11:13+09:00] 7/12 (58%) N=1000 W=20 walk deque time/2 ok | 0.00s
+[2026-12-01T16:11:13+09:00] 8/12 (67%) N=1000 W=20 walk block time/2 ok | 0.00s
+[2026-12-01T16:11:13+09:00] 9/12 (75%) N=1000 W=20 walk scan time/2 ok | 0.00s
+[2026-12-01T16:11:13+09:00] 10/12 (83%) N=1000 W=20 walk block count/1 ok | 0.00s
+[2026-12-01T16:11:13+09:00] 11/12 (92%) N=1000 W=20 walk deque count/1 ok | 0.00s
+[2026-12-01T16:11:13+09:00] 12/12 (100%) N=1000 W=20 walk scan count/1 ok | 0.00s
+[2026-12-01T16:11:13+09:00] 12/12 (100%) smoke complete, 0 failed rows | 0.02s
+python3 scripts/plot_results.py --profile smoke --results build/smoke
+[2026-12-01T16:11:14+09:00] 0/2 (0%) validating raw measurements | 0.00s
+[2026-12-01T16:11:14+09:00] 1/2 (50%) saved 3 summary rows | 0.00s
+[2026-12-01T16:11:15+09:00] 2/2 (100%) figures saved | 0.08s
