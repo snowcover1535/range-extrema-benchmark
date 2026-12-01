@@ -50,4 +50,4 @@ make benchmark와 make charts는 저장소의 results에 새 실험을 기록한
 
 외부 코드 복사 없이 세 알고리즘을 구현했다. 블록 방식의 원리는 van Herk의 논문을 참고했다. [문헌](https://doi.org/10.1016/0167-8655(92)90069-C)
 
-보고서 편집 원본은 report/report.html이다. PDF를 로컬에서 다시 만들려면 PyMuPDF, Pillow, DejaVu Sans Mono 글꼴도 설치한 뒤 python3 scripts/build_report.py --output build/range_extrema_report.pdf를 실행한다. 공개 저장소 연결을 검증한 경우 --published 옵션을 추가한다.
+보고서 편집 원본은 report/report.html이다. PDF를 로컬에서 다시 만들려면 PyMuPDF, Pillow, DejaVu Sans Mono 글꼴도 설치한 뒤 python3 scripts/build_report.py --output build/range_extrema_report.pdf를 실행한다. 공개 저장소 연결을 검증한 경우 --published 옵션을 추가한다. 제출자 정보를 표지에 넣으려면 --student-id와 --student-name을 함께 지정한다.

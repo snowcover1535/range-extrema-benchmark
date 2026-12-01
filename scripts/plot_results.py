@@ -16,7 +16,8 @@ from progress import log
 from run_experiment import METHODS, conditions
 
 LABELS = {"scan": "Direct scan", "deque": "Monotonic deque", "block": "Block extrema"}
-COLORS = {"scan": "#a85428", "deque": "#215d84", "block": "#1a745f"}
+COLORS = {"scan": "#747887", "deque": "#737ead", "block": "#30395e"}
+MARKERS = {"scan": "s", "deque": "^", "block": "o"}
 GROUP = ("n", "w", "pattern", "method")
 METRICS = ("scratch_bytes", "comparisons", "expired", "dominated", "q")
 
@@ -77,7 +78,7 @@ def timing_series(ax, rows, dimension, **match):
         center = [r["median_ns"] / 1e6 for r in series]
         below = [(r["median_ns"] - r["min_ns"]) / 1e6 for r in series]
         above = [(r["max_ns"] - r["median_ns"]) / 1e6 for r in series]
-        ax.errorbar(x, center, yerr=[below, above], marker="o", capsize=3,
+        ax.errorbar(x, center, yerr=[below, above], marker=MARKERS[method], capsize=3,
                     color=COLORS[method], label=LABELS[method])
     ax.set(xscale="log", yscale="log")
     style_axis(ax, "Elapsed time (ms)")
