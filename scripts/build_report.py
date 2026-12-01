@@ -80,11 +80,11 @@ def values(published, student_id, student_name):
     block_windows = [ms("block", w=w) for w in windows]
     block_patterns = [ms("block", pattern=pattern) for pattern in patterns]
     time_headers = ("", "직접 탐색 (ms)", "단조 덱 (ms)", "블록 방식 (ms)")
-    author = f"학번 {escape(student_id)}　이름 {escape(student_name)}　" if student_id else ""
+    author = f"학번 {escape(student_id)}　이름 {escape(student_name)}" if student_id else ""
     return {
         "repo_url": REPO,
         "repo_status": "" if published else "공개 저장소 연결 확인 전 초안",
-        "author_line": author + "2026년 12월",
+        "author_line": author,
         **{f"{method}_center": f"{ms(method):.2f}" for method in methods},
         "relative_center": f"{ms('deque') / ms('block'):.2f}",
         "short_multiple": f"{ms('deque', w=5) / ms('scan', w=5):.1f}",
