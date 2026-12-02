@@ -8,7 +8,6 @@ from string import Template
 from time import perf_counter
 
 import fitz
-from PIL import Image, ImageDraw, ImageFont
 
 from progress import log
 
@@ -34,26 +33,19 @@ li { margin-bottom: 5pt; }
 .toc p { font-size: 20pt; margin: 7pt 0 17pt; }
 .label { color: #626e91; font-weight: bold; }
 .big { font-size: 33pt; font-weight: bold; color: #30395e; margin: 12pt 0 2pt; }
+.methods { font-size: 14pt; line-height: 1.36; }
+.methods p { margin: 0 0 7pt; }
+.methods h3 { margin-bottom: 7pt; }
+.methods table { margin-bottom: 8pt; }
+.methods td, .methods th { padding: 4pt 8pt; }
+.capture { text-align: center; }
+.capture p { margin: 4pt 0 5pt; }
 a { color: #3a4d82; }
 table { border-collapse: collapse; margin: 2pt 0 12pt; font-size: 13.1pt; }
 td, th { border: 0.7pt solid #aeb5cc; padding: 7pt 8pt; text-align: left; }
 td { background: #fafafe; }
 th { background: #e1e4f0; color: #30395e; font-weight: bold; }
 """
-
-
-def capture():
-    proof = (ROOT / "results/validation.log").read_text().splitlines()
-    experiment = (ROOT / "results/benchmark.log").read_text().splitlines()
-    lines = ["$ make test", *(s for s in proof[:4] if s.startswith("PASS")),
-             "", "$ make benchmark", *experiment[-3:]]
-    image = Image.new("RGB", (1480, 246), "#29324f")
-    canvas = ImageDraw.Draw(image)
-    font = ImageFont.truetype("DejaVuSansMono.ttf", 21)
-    for index, line in enumerate(lines):
-        color = "#c4cced" if line.startswith(("$", "PASS")) else "#eef1ff"
-        canvas.text((30, 19 + 26 * index), line, fill=color, font=font)
-    image.save(ROOT / "report/run-capture.png")
 
 
 def html_table(headers, rows):
@@ -152,10 +144,8 @@ def main():
     source = (ROOT / "report/report.html").read_text()
     pages = Template(source).substitute(values(args.published, args.student_id, args.student_name)).split("<!-- PAGE -->")
     started = perf_counter()
-    total = len(pages) + 1
-    log(0, total, "rendering benchmark log excerpt", started)
-    capture()
-    log(1, total, "log excerpt complete", started)
+    total = len(pages)
+    log(0, total, "rendering report", started)
     doc = fitz.open()
     heading_font = fitz.Font("cjk")
     archive = fitz.Archive(str(ROOT))
@@ -174,6 +164,7 @@ def main():
             put_html(page, (103, 456, 980, 540), footer, archive, number)
         else:
             title, content = html.split("<!-- BODY -->")
+            content, _, figure = content.partition("<!-- FIGURE -->")
             left, _, right = content.partition("<!-- SIDE -->")
             header_x = 92
             if number > 2:
@@ -184,12 +175,15 @@ def main():
             put_heading(page, heading_font, heading, header_x, 109, 33)
             page.draw_line((92, 135), (985, 135), color=(0.77, 0.79, 0.85), width=0.65)
             left_edge = 570 if right else 985
-            put_html(page, (92, 154, left_edge, 520), left, archive, number)
+            body_bottom = 382 if figure else 520
+            put_html(page, (92, 154, left_edge, body_bottom), left, archive, number)
             if right:
-                put_html(page, (598, 154, 985, 520), right, archive, number)
+                put_html(page, (598, 154, 985, body_bottom), right, archive, number)
+            if figure:
+                put_html(page, (92, body_bottom + 5, 985, 532), figure, archive, number)
             page.insert_text((92, 541), "SIT2001  |  RANGE EXTREMA BENCHMARK", fontsize=9, color=INK)
             page.insert_text((944, 541), f"{number:02d} / {len(pages):02d}", fontsize=9, color=INK)
-        log(number + 1, total, f"report page {number} rendered", stage)
+        log(number, total, f"report page {number} rendered", stage)
     doc.set_metadata({"title": "고정 길이 이동 구간 극값 계산의 성능 비교",
                       "subject": "직접 탐색, 단조 덱, 블록 방식"})
     args.output.parent.mkdir(parents=True, exist_ok=True)
