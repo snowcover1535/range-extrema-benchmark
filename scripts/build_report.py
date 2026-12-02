@@ -58,6 +58,8 @@ def values(published, student_id, student_name):
     with (ROOT / "results/summary.csv").open(newline="") as stream:
         rows = {(int(row["n"]), int(row["w"]), row["pattern"], row["method"]): row
                 for row in csv.DictReader(stream)}
+    with (ROOT / "results/boundary/summary.csv").open(newline="") as stream:
+        boundary_rows = {row["method"]: row for row in csv.DictReader(stream)}
     methods = ("scan", "deque", "block")
 
     def row(method, n=1_000_000, w=240, pattern="walk"):
@@ -70,20 +72,22 @@ def values(published, student_id, student_name):
     patterns = ("walk", "flat", "shock")
     scales = (100_000, 1_000_000, 10_000_000)
     block_windows = [ms("block", w=w) for w in windows]
-    block_patterns = [ms("block", pattern=pattern) for pattern in patterns]
+    block_comparisons = int(row("block")["comparisons"])
+    deque_comparisons = int(row("deque")["comparisons"])
     time_headers = ("", "직접 탐색 (ms)", "단조 덱 (ms)", "블록 방식 (ms)")
     author = f"학번 {escape(student_id)}　이름 {escape(student_name)}" if student_id else ""
     return {
         "repo_url": REPO,
         "repo_status": "" if published else "공개 저장소 연결 확인 전 초안",
         "author_line": author,
-        **{f"{method}_center": f"{ms(method):.2f}" for method in methods},
+        "deque_center": f"{ms('deque'):.2f}",
+        "block_center": f"{ms('block'):.2f}",
+        "block_center_count": f"{block_comparisons:,}",
+        "block_comparison_ratio": f"{block_comparisons / deque_comparisons:.2f}",
         "relative_center": f"{ms('deque') / ms('block'):.2f}",
         "short_multiple": f"{ms('deque', w=5) / ms('scan', w=5):.1f}",
         "block_low": f"{min(block_windows):.2f}",
         "block_high": f"{max(block_windows):.2f}",
-        "pattern_block_low": f"{min(block_patterns):.2f}",
-        "pattern_block_high": f"{max(block_patterns):.2f}",
         **{f"scale_{method}": f"{ms(method, n=scales[-1]) / ms(method, n=scales[0]):.1f}"
            for method in methods},
         "window_table": html_table(("W", *time_headers[1:]), (
@@ -96,6 +100,9 @@ def values(published, student_id, student_name):
         )),
         "scale_table": html_table(("N", *time_headers[1:]), (
             (f"{n:,}", *(f"{ms(method, n=n):.2f}" for method in methods)) for n in scales
+        )),
+        "boundary_table": html_table(time_headers[1:], (
+            tuple(f"{int(boundary_rows[method]['median_ns']) / 1e6:.2f}" for method in methods),
         )),
     }
 

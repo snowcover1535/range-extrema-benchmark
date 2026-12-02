@@ -1,0 +1,17 @@
+{
+  "profile": "boundary",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "cpu_model": "AMD EPYC 9V74 80-Core Processor",
+  "memory_visible_to_os": "10206448 kB",
+  "compiler": "g++ (Debian 14.2.0-19) 14.2.0",
+  "compile_flags": "-std=c++17 -O2 -Wall -Wextra -Wpedantic",
+  "python": "3.12.16",
+  "worker_threads": 1,
+  "data_seed": 42,
+  "order_seed": 1729,
+  "timeout_seconds": 120,
+  "warmups_per_method": 1,
+  "timed_repeats_per_method": 7,
+  "count_repeats_per_method": 1,
+  "binary": "build/benchmark"
+}

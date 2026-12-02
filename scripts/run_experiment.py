@@ -14,6 +14,7 @@ from progress import log
 
 ROOT = Path(__file__).resolve().parents[1]
 METHODS = ("scan", "deque", "block")
+REPEATS = {"smoke": 2, "full": 5, "boundary": 7}
 DATA_SEED = 42
 ORDER_SEED = 1729
 TIMEOUT = 120
@@ -27,6 +28,8 @@ COLUMNS = (
 def conditions(profile):
     if profile == "smoke":
         return ((1_000, 20, "walk"),)
+    if profile == "boundary":
+        return ((1_000_000, 1_000_000, "walk"),)
     sizes = [(1_000_000, w, "walk") for w in (5, 20, 60, 240, 1_000)]
     patterns = [(1_000_000, 240, pattern) for pattern in ("flat", "shock")]
     scales = [(n, 240, "walk") for n in (100_000, 10_000_000)]
@@ -82,13 +85,13 @@ def describe_environment(binary, profile, repeats):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--profile", required=True, choices=("smoke", "full"))
+    parser.add_argument("--profile", required=True, choices=REPEATS)
     parser.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
     started = perf_counter()
     args.output.mkdir(exist_ok=True, parents=True)
     binary = ROOT / "build" / "benchmark"
-    repeats = 2 if args.profile == "smoke" else 5
+    repeats = REPEATS[args.profile]
     cases = conditions(args.profile)
     total = len(cases) * len(METHODS) * (repeats + 2)
     done = 0

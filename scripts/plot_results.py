@@ -13,7 +13,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 from progress import log
-from run_experiment import METHODS, conditions
+from run_experiment import METHODS, REPEATS, conditions
 
 LABELS = {"scan": "Direct scan", "deque": "Monotonic deque", "block": "Block extrema"}
 COLORS = {"scan": "#747887", "deque": "#737ead", "block": "#30395e"}
@@ -33,7 +33,7 @@ def summarize(source, profile):
     expected_keys = {(*case, method) for case in conditions(profile) for method in METHODS}
     if set(buckets) != expected_keys:
         raise ValueError("measurement keys differ from the experiment configuration")
-    expected_repeats = 2 if profile == "smoke" else 5
+    expected_repeats = REPEATS[profile]
     results = []
     validations = defaultdict(set)
     for key, rows in sorted(buckets.items()):
@@ -48,6 +48,14 @@ def summarize(source, profile):
             raise ValueError(f"invalid output count: {key}")
         if key[3] == "scan" and stats["comparisons"] != 2 * stats["q"] * (key[1] - 1):
             raise ValueError(f"direct scan count differs from theory: {key}")
+        if key[3] == "block":
+            full_blocks, remainder = divmod(key[0], key[1])
+            blocks = full_blocks + bool(remainder)
+            prefix_pairs = key[0] - blocks
+            suffix_pairs = (blocks - 1) * (key[1] - 1)
+            crossing_windows = stats["q"] - full_blocks
+            if stats["comparisons"] != 2 * (prefix_pairs + suffix_pairs + crossing_windows):
+                raise ValueError(f"block comparison count differs from theory: {key}")
         results.append({**dict(zip(GROUP, key)), **stats, "repeats": len(times),
                         "median_ns": int(statistics.median(times)), "min_ns": min(times),
                         "max_ns": max(times)})
@@ -139,17 +147,20 @@ def smoke_chart(rows, output):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--profile", required=True, choices=("smoke", "full"))
+    parser.add_argument("--profile", required=True, choices=REPEATS)
     parser.add_argument("--results", required=True, type=Path)
     args = parser.parse_args()
     started = perf_counter()
-    log(0, 2, "validating raw measurements", started)
+    total = 1 if args.profile == "boundary" else 2
+    log(0, total, "validating raw measurements", started)
     rows = summarize(args.results / "measurements.csv", args.profile)
     with (args.results / "summary.csv").open("w", newline="") as output:
         writer = csv.DictWriter(output, fieldnames=rows[0], lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
-    log(1, 2, f"saved {len(rows)} summary rows", started)
+    log(1, total, f"saved {len(rows)} summary rows", started)
+    if args.profile == "boundary":
+        return
     figure_start = perf_counter()
     if args.profile == "smoke":
         smoke_chart(rows, args.results)
