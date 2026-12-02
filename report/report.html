@@ -20,7 +20,7 @@
 <div class="panel toc">
 <p><span class="label">09–11</span>　성능 비교 결과</p>
 <p><span class="label">12</span>　결론과 적용 범위</p>
-<p><span class="label">13</span>　재현 방법과 참고 자료</p>
+<p><span class="label">13</span>　재현·참고 자료·AI 활용</p>
 </div>
 <!-- PAGE -->
 <h2>주제 선정 배경</h2>
@@ -199,7 +199,7 @@ $boundary_table
 <p>스트리밍 구현에 봉을 한 개씩 입력한 뒤 결과가 나오기까지의 지연을 잰다. 99백분위수와 최댓값을 집계하고, 덱의 대량 삭제 시점과 블록 경계에서 지연이 몰리는지 확인한다.</p>
 </div>
 <!-- PAGE -->
-<h2>재현 방법과 참고 자료</h2>
+<h2>재현 방법·참고 자료·AI 활용</h2>
 <!-- BODY -->
 <h3>실행과 확인</h3>
 <p><code>make test</code>로 정답을 검증하고 <code>make smoke</code>로 소규모 실험과 그래프를 확인한다. 기본·추가 실험은 README를 따라 재실행한다. 제출 당시 자료는 <code>results/</code>, 새 결과는 <code>build/</code>에서 확인한다.</p>
@@ -214,3 +214,8 @@ $boundary_table
 <p class="small">[1] M. van Herk (1992), “A fast algorithm for local minimum and maximum filters on rectangular and octagonal kernels,” <i>Pattern Recognition Letters</i> 13(7), 517–521. <a href="https://doi.org/10.1016/0167-8655(92)90069-C">논문 DOI</a></p>
 <p class="small">[2] <a href="https://lec-algorithm.github.io/lecture/article/project-2026/">개인프로젝트 공식 안내</a>와 <a href="https://github.com/lec-algorithm/hw1-sample-2026/blob/main/report/REPORT.md">과제1 샘플 보고서</a>.</p>
 <p class="small">[3] 개인프로젝트 중간 제출 슬라이드, 「대규모 주가 시계열의 구간 최댓값·최솟값 검색 알고리즘 비교」, 2026년 10월 5일, 1–9쪽.</p>
+<h3>AI 활용 내역</h3>
+<p class="small">사용 도구는 ChatGPT다.</p>
+<p class="small"><b>실험 설계</b>　세 알고리즘을 같은 조건에서 비교하는 실험안을 요청해 창 길이·입력 패턴·데이터 규모와 측정 지표를 정리했다.</p>
+<p class="small"><b>실험 실행</b>　정확성 테스트와 벤치마크를 실행하고 결과를 대조해 달라고 요청해 실행 로그와 측정 요약을 얻었다.</p>
+<p class="small"><b>발표자료(PPT) 제작</b>　주제 선정 배경, 알고리즘 원리, 실험 결과를 슬라이드로 구성해 달라고 요청해 발표 순서와 슬라이드 문구, 그래프 배치를 정리했다.</p>
