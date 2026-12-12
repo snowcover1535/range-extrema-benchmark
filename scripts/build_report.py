@@ -38,6 +38,10 @@ li { margin-bottom: 5pt; }
 .methods h3 { margin-bottom: 7pt; }
 .methods table { margin-bottom: 8pt; }
 .methods td, .methods th { padding: 4pt 8pt; }
+pre { font-family: monospace; font-size: 13pt; line-height: 1.22;
+      padding: 8pt 10pt; margin: 0 0 10pt; border-left: 2pt solid #737ead; }
+.compact table { width: 100%; }
+.compact td, .compact th { padding: 2pt 6pt; font-size: 12.6pt; line-height: 1.2; }
 .capture { text-align: center; }
 .capture p { margin: 4pt 0 5pt; }
 a { color: #3a4d82; }
@@ -60,6 +64,8 @@ def values(published, student_id, student_name):
                 for row in csv.DictReader(stream)}
     with (ROOT / "results/boundary/summary.csv").open(newline="") as stream:
         boundary_rows = {row["method"]: row for row in csv.DictReader(stream)}
+    with (ROOT / "results/crossover/summary.csv").open(newline="") as stream:
+        crossover = {(int(r["w"]), r["method"]): r for r in csv.DictReader(stream)}
     methods = ("scan", "deque", "block")
 
     def row(method, n=1_000_000, w=240, pattern="walk"):
@@ -75,6 +81,11 @@ def values(published, student_id, student_name):
     block_comparisons = int(row("block")["comparisons"])
     deque_comparisons = int(row("deque")["comparisons"])
     time_headers = ("", "직접 탐색 (ms)", "단조 덱 (ms)", "블록 방식 (ms)")
+    cross_rows = []
+    for w in sorted({w for w, _ in crossover}):
+        times = [f"{int(crossover[w, method]['median_ns']) / 1e6:.2f}" for method in methods]
+        scan = crossover[w, "scan"]
+        cross_rows.append((w, *times, f"{scan['faster_than_deque']}/{scan['repeats']}"))
     author = f"학번 {escape(student_id)}　이름 {escape(student_name)}" if student_id else ""
     return {
         "repo_url": REPO,
@@ -85,6 +96,9 @@ def values(published, student_id, student_name):
         "block_center_count": f"{block_comparisons:,}",
         "block_comparison_ratio": f"{block_comparisons / deque_comparisons:.2f}",
         "relative_center": f"{ms('deque') / ms('block'):.2f}",
+        "pattern_ratio": f"{ms('deque') / ms('deque', pattern='shock'):.2f}",
+        "pattern_delta": f"{int(row('deque', pattern='shock')['comparisons']) - deque_comparisons:,}",
+        "crossover_table": html_table(("W", "직접 탐색", "단조 덱", "블록 방식", "직접 우세"), cross_rows),
         "short_multiple": f"{ms('deque', w=5) / ms('scan', w=5):.1f}",
         "block_low": f"{min(block_windows):.2f}",
         "block_high": f"{max(block_windows):.2f}",
@@ -93,8 +107,8 @@ def values(published, student_id, student_name):
         "window_table": html_table(("W", *time_headers[1:]), (
             (f"{w:,}", *(f"{ms(method, w=w):.2f}" for method in methods)) for w in windows
         )),
-        "pattern_table": html_table(("패턴", "덱 비교 횟수", "덱 값으로 제거", "덱 시간 만료"), (
-            (pattern, *(f"{int(row('deque', pattern=pattern)[key]):,}"
+        "pattern_table": html_table(("패턴", "덱 시간 (ms)", "가격 비교", "값으로 제거", "만료"), (
+            (pattern, f"{ms('deque', pattern=pattern):.2f}", *(f"{int(row('deque', pattern=pattern)[key]):,}"
                         for key in ("comparisons", "dominated", "expired")))
             for pattern in patterns
         )),

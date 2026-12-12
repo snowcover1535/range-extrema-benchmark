@@ -37,6 +37,18 @@ python3 scripts/plot_results.py --profile full --results build/reproduction
 
 기본 조건은 최대 1,000만 봉이다. 가장 큰 조건에서 공통 입력·출력 배열에 약 320 MB가 필요하다. 조건·방법별로 사전 실행 1회, 시간 측정 5회, 연산 계수 1회를 수행한다. 각 실행은 독립 프로세스다. 측정 시간은 작업 버퍼의 할당·해제와 출력 계산을 포함한 알고리즘 호출 전체의 경과 시간이다. 진행 로그에는 시각, 진행률, 조건·단계, 소요시간이 나온다. 경과 시간은 장비와 실행 환경에 따라 변하고, 입력·출력 체크섬과 가격 비교 횟수는 같은 설정에서 재현된다.
 
+## 추가 실험 재현
+
+직접 탐색과 단조 덱의 시간 중앙값 순위가 바뀌는 구간을 확인한다. 시드 42의 무작위 보행 100만 봉에서 W=25, 30, 31, 32, 33, 34, 35, 40, 45, 50을 세 방법으로 비교한다. 조건·방법별 사전 실행 1회, 시간 측정 11회, 연산 계수 1회로 총 390회다.
+
+~~~sh
+make build/benchmark
+python3 scripts/run_experiment.py --profile crossover --output build/crossover
+python3 scripts/plot_results.py --profile crossover --results build/crossover
+~~~
+
+`summary.csv`의 `faster_than_deque`는 같은 W와 반복 번호에서 해당 방법이 단조 덱보다 빨랐던 횟수다. 덱 자체는 빈칸으로 둔다. `crossover.png`는 W=30~35의 직접 탐색과 단조 덱 중앙값을 확대한다. 실행 환경과 측정 편차에 따라 순위가 바뀌는 위치는 달라질 수 있다.
+
 창이 하나인 추가 실험에서는 N=W=1,000,000의 무작위 보행 입력으로 방법마다 7회 시간을 측정한다. 요약을 생성할 때 직접 탐색과 블록 방식의 가격 비교 횟수가 각 구현의 계산식과 일치하는지 확인한다.
 
 ~~~sh
@@ -51,10 +63,11 @@ python3 scripts/plot_results.py --profile boundary --results build/boundary
 | results/environment.json | 측정 장비와 버전, 시드, 반복 횟수 |
 | results/validation.log | 정답 검사 및 ASan·UBSan 검증 실행 기록 |
 | results/benchmark.log | 본 실험 진행 로그 |
+| results/crossover/ | 창 길이 10조건의 원자료·요약·환경·그래프 |
 | results/boundary/ | 창이 하나인 추가 실험의 원자료·요약·환경 |
 | report/ | 본문과 최종 PDF를 작성하는 데 사용한 그림 |
 
-`make benchmark`는 `results/`에 새 측정 원자료를 기록한다. `make charts`는 그 원자료를 읽어 요약과 그래프를 만든다. 제출 당시 원자료를 보존하며 재실행하려면 위의 `build/reproduction`과 `build/boundary` 경로를 사용한다. 합성 실험 데이터는 `src/benchmark.cpp`에서 조건마다 생성한다.
+`make benchmark`는 `results/`에 기본 실험 원자료를 기록한다. `make charts`는 그 원자료를 읽어 요약과 그래프를 만든다. 제출 당시 원자료를 보존하며 재실행하려면 위의 `build/reproduction`, `build/crossover`, `build/boundary` 경로를 사용한다. 합성 실험 데이터는 `src/benchmark.cpp`에서 조건마다 생성한다.
 
 외부 코드 복사 없이 세 알고리즘을 구현했다. 블록 방식의 원리는 van Herk의 논문을 참고했다. [문헌](https://doi.org/10.1016/0167-8655(92)90069-C)
 

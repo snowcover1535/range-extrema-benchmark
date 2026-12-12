@@ -14,7 +14,8 @@ from progress import log
 
 ROOT = Path(__file__).resolve().parents[1]
 METHODS = ("scan", "deque", "block")
-REPEATS = {"smoke": 2, "full": 5, "boundary": 7}
+REPEATS = {"smoke": 2, "full": 5, "boundary": 7, "crossover": 11}
+CROSSOVER_WINDOWS = (25, 30, 31, 32, 33, 34, 35, 40, 45, 50)
 DATA_SEED = 42
 ORDER_SEED = 1729
 TIMEOUT = 120
@@ -30,6 +31,8 @@ def conditions(profile):
         return ((1_000, 20, "walk"),)
     if profile == "boundary":
         return ((1_000_000, 1_000_000, "walk"),)
+    if profile == "crossover":
+        return [(1_000_000, w, "walk") for w in CROSSOVER_WINDOWS]
     sizes = [(1_000_000, w, "walk") for w in (5, 20, 60, 240, 1_000)]
     patterns = [(1_000_000, 240, pattern) for pattern in ("flat", "shock")]
     scales = [(n, 240, "walk") for n in (100_000, 10_000_000)]

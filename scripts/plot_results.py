@@ -13,7 +13,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 from progress import log
-from run_experiment import METHODS, REPEATS, conditions
+from run_experiment import CROSSOVER_WINDOWS, METHODS, REPEATS, conditions
 
 LABELS = {"scan": "Direct scan", "deque": "Monotonic deque", "block": "Block extrema"}
 COLORS = {"scan": "#747887", "deque": "#737ead", "block": "#30395e"}
@@ -37,9 +37,11 @@ def summarize(source, profile):
     results = []
     validations = defaultdict(set)
     for key, rows in sorted(buckets.items()):
-        times = [int(r["elapsed_ns"]) for r in rows if r["phase"] == "time"]
+        timed = {int(r["repeat"]): int(r["elapsed_ns"]) for r in rows if r["phase"] == "time"}
+        times = list(timed.values())
         counts = [r for r in rows if r["phase"] == "count"]
-        if len(times) != expected_repeats or len(counts) != 1 or len(rows) != expected_repeats + 2:
+        if (set(timed) != set(range(1, expected_repeats + 1)) or len(counts) != 1
+                or sum(r["phase"] == "warmup" for r in rows) != 1 or len(rows) != expected_repeats + 2):
             raise ValueError(f"invalid phase coverage: {key}")
         signatures = {(int(row["q"]), row["input_checksum"], row["output_checksum"]) for row in rows}
         validations[key[:3]].update(signatures)
@@ -59,6 +61,14 @@ def summarize(source, profile):
         results.append({**dict(zip(GROUP, key)), **stats, "repeats": len(times),
                         "median_ns": int(statistics.median(times)), "min_ns": min(times),
                         "max_ns": max(times)})
+        if profile == "crossover":
+            results[-1]["faster_than_deque"] = ""
+            if key[3] != "deque":
+                deque_rows = buckets[(*key[:3], "deque")]
+                results[-1]["faster_than_deque"] = sum(
+                    timed[int(r["repeat"])] < int(r["elapsed_ns"])
+                    for r in deque_rows if r["phase"] == "time"
+                )
     if any(len(signatures) != 1 for signatures in validations.values()):
         raise ValueError("output or input checksum differs across methods")
     return results
@@ -98,6 +108,20 @@ def window_chart(rows, output):
     timing_series(ax, rows, "w", n=1_000_000, pattern="walk")
     ax.set_xlabel("Window length W (bars)")
     save(fig, output, "window")
+
+
+def crossover_chart(rows, output):
+    fig, ax = plt.subplots(figsize=(6.8, 3.6), layout="constrained")
+    windows = [w for w in CROSSOVER_WINDOWS if 30 <= w <= 35]
+    for method, color in (("scan", "#a24c28"), ("deque", "#30395e")):
+        medians = {r["w"]: r["median_ns"] / 1e6 for r in select(rows, method)}
+        ax.plot(windows, [medians[w] for w in windows], color=color,
+                marker=MARKERS[method], linewidth=2, label=LABELS[method])
+    ax.set_xticks(windows)
+    ax.set_xlabel("Window length W (bars)")
+    style_axis(ax, "Median time (ms)")
+    fig.legend(frameon=False, ncols=2, loc="outside upper center")
+    save(fig, output, "crossover")
 
 
 def grouped_bars(ax, rows, order, xkey, value, methods, **match):
@@ -164,6 +188,8 @@ def main():
     figure_start = perf_counter()
     if args.profile == "smoke":
         smoke_chart(rows, args.results)
+    elif args.profile == "crossover":
+        crossover_chart(rows, args.results)
     else:
         window_chart(rows, args.results)
         pattern_chart(rows, args.results)
