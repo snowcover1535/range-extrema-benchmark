@@ -49,6 +49,8 @@ python3 scripts/plot_results.py --profile crossover --results build/crossover
 
 `summary.csv`의 `faster_than_deque`는 같은 W와 반복 번호에서 해당 방법이 단조 덱보다 빨랐던 횟수다. 덱 자체는 빈칸으로 둔다. `crossover.png`는 W=30~35의 직접 탐색과 단조 덱 중앙값을 확대한다. 실행 환경과 측정 편차에 따라 순위가 바뀌는 위치는 달라질 수 있다.
 
+보고서 11쪽의 표와 그래프는 첫 실험 결과다. 동일 설정으로 다시 측정한 원자료와 요약은 `results/crossover/recheck/`에 있다. 재검증하려면 위 두 명령의 출력 및 입력 경로를 모두 `build/crossover/recheck`로 바꿔 다시 실행한다. 각 실험의 중앙값을 따로 구하면 직접 탐색과 덱의 순위가 바뀐 구간은 각각 33~34봉과 32~33봉이다.
+
 창이 하나인 추가 실험에서는 N=W=1,000,000의 무작위 보행 입력으로 방법마다 7회 시간을 측정한다. 요약을 생성할 때 직접 탐색과 블록 방식의 가격 비교 횟수가 각 구현의 계산식과 일치하는지 확인한다.
 
 ~~~sh
