@@ -44,6 +44,7 @@ pre { font-family: monospace; font-size: 13pt; line-height: 1.22;
       padding: 8pt 10pt; margin: 0 0 10pt; border-left: 2pt solid #737ead; }
 .compact table { width: 100%; }
 .compact td, .compact th { padding: 2pt 6pt; font-size: 12.6pt; line-height: 1.2; }
+.compact th { white-space: nowrap; }
 .capture { text-align: center; }
 .capture p { margin: 4pt 0 5pt; }
 a { color: #3a4d82; }
@@ -89,6 +90,23 @@ def values(published, student_id, student_name):
         return int(row(method, **kwargs)["median_ns"]) / 1e6
 
     windows = (5, 20, 60, 240, 1000)
+    # Fit the proportional model at W=20, retaining the original timing precision.
+    reference_w = 20
+    slope = ms("scan", w=reference_w) / reference_w
+    window_rows = []
+    errors = []
+    for w in windows:
+        estimate = slope * w
+        observed = ms("scan", w=w)
+        error_label = "기준점"
+        if w != reference_w:
+            relative_error = abs(estimate - observed) / observed
+            errors.append(relative_error)
+            error_label = f"{relative_error:.1%}"
+        window_rows.append((f"{w:,}", f"{observed:.2f}", f"{ms('deque', w=w):.2f}",
+                            f"{ms('block', w=w):.2f}", f"{estimate:.2f}", error_label))
+    deque_median = median(ms("deque", w=w) for w in windows)
+    deque_estimate = round(deque_median)
     patterns = ("walk", "flat", "shock")
     scales = (100_000, 1_000_000, 10_000_000)
     block_windows = [ms("block", w=w) for w in windows]
@@ -108,6 +126,13 @@ def values(published, student_id, student_name):
         "deque_center": f"{ms('deque'):.2f}",
         "block_center": f"{ms('block'):.2f}",
         "block20": f"{ms('block', w=20):.2f}",
+        "scan20": f"{ms('scan', w=20):.2f}",
+        "deque20": f"{ms('deque', w=20):.2f}",
+        "max_error": f"{max(errors):.1%}",
+        "slope": f"{slope:.4f}",
+        "deque_median": f"{deque_median:.2f}",
+        "deque_estimate": deque_estimate,
+        "crossing": f"{deque_estimate / slope:.1f}",
         "block_center_count": f"{block_comparisons:,}",
         "block_comparison_ratio": f"{block_comparisons / deque_comparisons:.2f}",
         "relative_center": f"{ms('deque') / ms('block'):.2f}",
@@ -120,9 +145,7 @@ def values(published, student_id, student_name):
         "block_high": f"{max(block_windows):.2f}",
         **{f"scale_{method}": f"{ms(method, n=scales[-1]) / ms(method, n=scales[0]):.1f}"
            for method in methods},
-        "window_table": html_table(("W", *time_headers[1:]), (
-            (f"{w:,}", *(f"{ms(method, w=w):.2f}" for method in methods)) for w in windows
-        )),
+        "window_table": html_table(("W", "직접", "덱", "블록", "예측", "오차"), window_rows),
         "pattern_table": html_table(("패턴", "덱 시간 (ms)", "가격 비교", "값으로 제거", "만료"), (
             (pattern, f"{ms('deque', pattern=pattern):.2f}", *(f"{int(row('deque', pattern=pattern)[key]):,}"
                         for key in ("comparisons", "dominated", "expired")))
@@ -131,8 +154,11 @@ def values(published, student_id, student_name):
         "scale_table": html_table(("N", *time_headers[1:]), (
             (f"{n:,}", *(f"{ms(method, n=n):.2f}" for method in methods)) for n in scales
         )),
-        "boundary_table": html_table(time_headers[1:], (
-            tuple(f"{int(boundary_rows[method]['median_ns']) / 1e6:.2f}" for method in methods),
+        "boundary_table": html_table(("방법", "중앙값 (ms)", "가격 비교 (회)", "버퍼 (MB)"), (
+            (name, f"{int(data['median_ns']) / 1e6:.2f}", f"{int(data['comparisons']):,}",
+             f"{int(data['scratch_bytes']) / 1e6:g}")
+            for name, data in zip(("직접 탐색", "단조 덱", "블록 방식"),
+                                  (boundary_rows[m] for m in methods))
         )),
     }
 
