@@ -4,12 +4,14 @@ import argparse
 import csv
 from html import escape
 from pathlib import Path
+from statistics import median
 from string import Template
 from time import perf_counter
 
 import fitz
 
 from progress import log
+from run_experiment import INPUT_SEEDS, SEED_WINDOWS
 
 ROOT = Path(__file__).resolve().parents[1]
 REPO = "https://github.com/snowcover1535/range-extrema-benchmark"
@@ -58,6 +60,18 @@ def html_table(headers, rows):
     return f"<table><tr>{header}</tr>{body}</table>"
 
 
+def seed_table():
+    with (ROOT / "results/seeds/summary.csv").open(newline="") as stream:
+        times = {(int(r["w"]), int(r["seed"]), r["method"]): int(r["median_ns"])
+                 for r in csv.DictReader(stream)}
+    rows = []
+    for w in SEED_WINDOWS:
+        gaps = [times[w, s, "scan"] - times[w, s, "deque"] for s in INPUT_SEEDS]
+        rows.append((w, f"{median(gaps) / 1e6:+.2f}", sum(g < 0 for g in gaps),
+                     sum(g > 0 for g in gaps)))
+    return html_table(("W", "차이 중앙값 (ms)", "직접 우세", "덱 우세"), rows)
+
+
 def values(published, student_id, student_name):
     with (ROOT / "results/summary.csv").open(newline="") as stream:
         rows = {(int(row["n"]), int(row["w"]), row["pattern"], row["method"]): row
@@ -93,12 +107,14 @@ def values(published, student_id, student_name):
         "author_line": author,
         "deque_center": f"{ms('deque'):.2f}",
         "block_center": f"{ms('block'):.2f}",
+        "block20": f"{ms('block', w=20):.2f}",
         "block_center_count": f"{block_comparisons:,}",
         "block_comparison_ratio": f"{block_comparisons / deque_comparisons:.2f}",
         "relative_center": f"{ms('deque') / ms('block'):.2f}",
         "pattern_ratio": f"{ms('deque') / ms('deque', pattern='shock'):.2f}",
         "pattern_delta": f"{int(row('deque', pattern='shock')['comparisons']) - deque_comparisons:,}",
         "crossover_table": html_table(("W", "직접 탐색", "단조 덱", "블록 방식", "직접 우세"), cross_rows),
+        "seed_table": seed_table(),
         "short_multiple": f"{ms('deque', w=5) / ms('scan', w=5):.1f}",
         "block_low": f"{min(block_windows):.2f}",
         "block_high": f"{max(block_windows):.2f}",

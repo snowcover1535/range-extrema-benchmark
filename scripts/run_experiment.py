@@ -14,7 +14,9 @@ from progress import log
 
 ROOT = Path(__file__).resolve().parents[1]
 METHODS = ("scan", "deque", "block")
-REPEATS = {"smoke": 2, "full": 5, "boundary": 7, "crossover": 11}
+REPEATS = {"smoke": 2, "full": 5, "boundary": 7, "crossover": 11, "seeds": 11}
+INPUT_SEEDS = tuple(range(1, 11))
+SEED_WINDOWS = tuple(range(30, 37))
 CROSSOVER_WINDOWS = (25, 30, 31, 32, 33, 34, 35, 40, 45, 50)
 DATA_SEED = 42
 ORDER_SEED = 1729
@@ -26,7 +28,7 @@ COLUMNS = (
 )
 
 
-def conditions(profile):
+def baseline_conditions(profile):
     if profile == "smoke":
         return ((1_000, 20, "walk"),)
     if profile == "boundary":
@@ -37,6 +39,12 @@ def conditions(profile):
     patterns = [(1_000_000, 240, pattern) for pattern in ("flat", "shock")]
     scales = [(n, 240, "walk") for n in (100_000, 10_000_000)]
     return sizes + patterns + scales
+
+
+def conditions(profile):
+    if profile == "seeds":
+        return [(1_000_000, w, "walk", seed) for seed in INPUT_SEEDS for w in SEED_WINDOWS]
+    return [(*case, DATA_SEED) for case in baseline_conditions(profile)]
 
 
 def run_once(binary, row):
@@ -76,7 +84,7 @@ def describe_environment(binary, profile, repeats):
         "compile_flags": "-std=c++17 -O2 -Wall -Wextra -Wpedantic",
         "python": platform.python_version(),
         "worker_threads": 1,
-        "data_seed": DATA_SEED,
+        "data_seed": INPUT_SEEDS if profile == "seeds" else DATA_SEED,
         "order_seed": ORDER_SEED,
         "timeout_seconds": TIMEOUT,
         "warmups_per_method": 1,
@@ -100,6 +108,8 @@ def main():
     done = 0
     problems = 0
     rng = random.Random(ORDER_SEED)
+    if args.profile == "seeds":
+        rng.shuffle(cases)
     log(done, total, f"{args.profile} experiment starting", started)
     (args.output / "environment.json").write_text(
         json.dumps(describe_environment(binary, args.profile, repeats), indent=2) + "\n"
@@ -107,7 +117,7 @@ def main():
     with (args.output / "measurements.csv").open("w", newline="") as stream:
         writer = csv.DictWriter(stream, fieldnames=COLUMNS, lineterminator="\n")
         writer.writeheader()
-        for n, w, pattern in cases:
+        for n, w, pattern, seed in cases:
             reference = None
             phases = [("warmup", 1), *(("time", r) for r in range(1, repeats + 1)), ("count", 1)]
             for phase, repeat in phases:
@@ -116,7 +126,7 @@ def main():
                 for method in order:
                     stage_start = perf_counter()
                     row = run_once(binary, {"n": n, "w": w, "pattern": pattern,
-                                            "seed": DATA_SEED, "method": method,
+                                            "seed": seed, "method": method,
                                             "phase": phase, "repeat": repeat})
                     if row["status"] == "ok":
                         key = (row["q"], row["input_checksum"], row["output_checksum"])
@@ -127,7 +137,7 @@ def main():
                     writer.writerow(row)
                     stream.flush()
                     done += 1
-                    log(done, total, f"N={n} W={w} {pattern} {method} {phase}/{repeat} {row['status']}",
+                    log(done, total, f"N={n} W={w} seed={seed} {pattern} {method} {phase}/{repeat} {row['status']}",
                         stage_start)
                     if row["status"] == "mismatch":
                         print(f"validation failed: {row['detail']}", file=sys.stderr)

@@ -13,12 +13,12 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 from progress import log
-from run_experiment import CROSSOVER_WINDOWS, METHODS, REPEATS, conditions
+from run_experiment import CROSSOVER_WINDOWS, INPUT_SEEDS, METHODS, REPEATS, SEED_WINDOWS, conditions
 
 LABELS = {"scan": "Direct scan", "deque": "Monotonic deque", "block": "Block extrema"}
 COLORS = {"scan": "#747887", "deque": "#737ead", "block": "#30395e"}
 MARKERS = {"scan": "s", "deque": "^", "block": "o"}
-GROUP = ("n", "w", "pattern", "method")
+GROUP = ("n", "w", "pattern", "seed", "method")
 METRICS = ("scratch_bytes", "comparisons", "expired", "dominated", "q")
 
 
@@ -28,7 +28,7 @@ def summarize(source, profile):
         for row in csv.DictReader(stream):
             if row["status"] != "ok":
                 raise ValueError(f"incomplete measurement: {row}")
-            key = (int(row["n"]), int(row["w"]), row["pattern"], row["method"])
+            key = (int(row["n"]), int(row["w"]), row["pattern"], int(row["seed"]), row["method"])
             buckets[key].append(row)
     expected_keys = {(*case, method) for case in conditions(profile) for method in METHODS}
     if set(buckets) != expected_keys:
@@ -44,13 +44,13 @@ def summarize(source, profile):
                 or sum(r["phase"] == "warmup" for r in rows) != 1 or len(rows) != expected_repeats + 2):
             raise ValueError(f"invalid phase coverage: {key}")
         signatures = {(int(row["q"]), row["input_checksum"], row["output_checksum"]) for row in rows}
-        validations[key[:3]].update(signatures)
+        validations[key[:-1]].update(signatures)
         stats = {name: int(counts[0][name]) for name in METRICS}
         if stats["q"] != key[0] - key[1] + 1:
             raise ValueError(f"invalid output count: {key}")
-        if key[3] == "scan" and stats["comparisons"] != 2 * stats["q"] * (key[1] - 1):
+        if key[-1] == "scan" and stats["comparisons"] != 2 * stats["q"] * (key[1] - 1):
             raise ValueError(f"direct scan count differs from theory: {key}")
-        if key[3] == "block":
+        if key[-1] == "block":
             full_blocks, remainder = divmod(key[0], key[1])
             blocks = full_blocks + bool(remainder)
             prefix_pairs = key[0] - blocks
@@ -58,13 +58,16 @@ def summarize(source, profile):
             crossing_windows = stats["q"] - full_blocks
             if stats["comparisons"] != 2 * (prefix_pairs + suffix_pairs + crossing_windows):
                 raise ValueError(f"block comparison count differs from theory: {key}")
-        results.append({**dict(zip(GROUP, key)), **stats, "repeats": len(times),
+        group = dict(zip(GROUP, key))
+        if profile != "seeds":
+            del group["seed"]
+        results.append({**group, **stats, "repeats": len(times),
                         "median_ns": int(statistics.median(times)), "min_ns": min(times),
                         "max_ns": max(times)})
         if profile == "crossover":
             results[-1]["faster_than_deque"] = ""
-            if key[3] != "deque":
-                deque_rows = buckets[(*key[:3], "deque")]
+            if key[-1] != "deque":
+                deque_rows = buckets[(*key[:-1], "deque")]
                 results[-1]["faster_than_deque"] = sum(
                     timed[int(r["repeat"])] < int(r["elapsed_ns"])
                     for r in deque_rows if r["phase"] == "time"
@@ -122,6 +125,25 @@ def crossover_chart(rows, output):
     style_axis(ax, "Median time (ms)")
     fig.legend(frameon=False, ncols=2, loc="outside upper center")
     save(fig, output, "crossover")
+
+
+def seed_chart(rows, output):
+    times = {(r["w"], r["seed"], r["method"]): r["median_ns"] for r in rows}
+    fig, ax = plt.subplots(figsize=(7.0, 3.8), layout="constrained")
+    medians = []
+    for w in SEED_WINDOWS:
+        gaps = [(times[w, s, "scan"] - times[w, s, "deque"]) / 1e6 for s in INPUT_SEEDS]
+        medians.append(statistics.median(gaps))
+        offsets = [w + 0.045 * (s - statistics.mean(INPUT_SEEDS)) for s in INPUT_SEEDS]
+        ax.scatter(offsets, gaps, color="#737ead", alpha=0.8, s=26,
+                   label="Individual seed" if w == SEED_WINDOWS[0] else None)
+    ax.axhline(0, color="#a24c28", linestyle="--", linewidth=1.3)
+    ax.plot(SEED_WINDOWS, medians, color=COLORS["block"], marker="D", label="Median gap")
+    ax.set_xticks(SEED_WINDOWS)
+    ax.set_xlabel("Window length W (bars)")
+    style_axis(ax, "Scan minus deque (ms)")
+    fig.legend(frameon=False, ncols=2, loc="outside upper center")
+    save(fig, output, "seed_gaps")
 
 
 def grouped_bars(ax, rows, order, xkey, value, methods, **match):
@@ -190,6 +212,8 @@ def main():
         smoke_chart(rows, args.results)
     elif args.profile == "crossover":
         crossover_chart(rows, args.results)
+    elif args.profile == "seeds":
+        seed_chart(rows, args.results)
     else:
         window_chart(rows, args.results)
         pattern_chart(rows, args.results)
